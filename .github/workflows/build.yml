@@ -9,7 +9,9 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-      - run: gradle :composeApp:assembleDebug --stacktrace
+      - run: |
+          set -o pipefail
+          gradle :composeApp:assembleDebug --stacktrace 2>&1 | tee build.log || { grep -E "^e:|error:|FAILED|What went wrong" -A3 build.log | head -50 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: server-android-apk
@@ -22,4 +24,6 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-      - run: gradle :shared:compileKotlinJvm :composeApp:compileKotlinDesktop --stacktrace
+      - run: |
+          set -o pipefail
+          gradle :shared:compileKotlinJvm :composeApp:compileKotlinDesktop --stacktrace 2>&1 | tee build.log || { grep -E "^e:|error:|FAILED|What went wrong" -A3 build.log | head -50 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
