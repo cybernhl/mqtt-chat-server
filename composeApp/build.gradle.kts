@@ -21,8 +21,8 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.ui)
         }
-        androidMain.dependencies { implementation(libs.androidx.activity.compose) }
-        desktopMain.dependencies { implementation(compose.desktop.currentOs) }
+        getByName("androidMain").dependencies { implementation(libs.androidx.activity.compose) }
+        getByName("desktopMain").dependencies { implementation(compose.desktop.currentOs) }
     }
 }
 
