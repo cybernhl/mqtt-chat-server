@@ -15,7 +15,7 @@ android {
     }
     packaging {
         resources {
-            excludes += setOf("META-INF/INDEX.LIST", "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+            excludes += setOf("META-INF/INDEX.LIST", "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/*.properties", "META-INF/versions/**")
         }
     }
 }
