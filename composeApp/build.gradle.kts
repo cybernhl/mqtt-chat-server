@@ -7,7 +7,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "chat.server"
+        namespace = "chat.server.ui"
         compileSdk = 36
         minSdk = 26
     }
