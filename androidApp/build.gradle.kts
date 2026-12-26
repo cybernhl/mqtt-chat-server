@@ -13,6 +13,11 @@ android {
         versionCode = 1
         versionName = "0.1"
     }
+    packaging {
+        resources {
+            excludes += setOf("META-INF/INDEX.LIST", "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+        }
+    }
 }
 
 dependencies {
