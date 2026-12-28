@@ -33,9 +33,22 @@ fun App(dbPath: String = "chat-server.db") {
     val scope = rememberCoroutineScope()
     val session = remember {
         runCatching {
-            ServerSession(platformClientCrypto(), platformStore(dbPath), scope,
+            ServerSession.create(platformStore(dbPath), scope,
                 namespace = namespace, onStatus = { status = it; refresh++ })
         }.getOrNull()
+    }
+    LaunchedEffect(Unit) {
+        session?.store?.meta("settings")?.split("\n")?.let { v ->
+            if (v.size >= 7) {
+                initHost = v[0]; namespace = v[1]; realHost = v[2]
+                serverUser = v[3]; serverPass = v[4]; clientUser = v[5]; clientPass = v[6]
+            }
+        }
+    }
+    fun saveSettings() {
+        session?.store?.putMeta("settings",
+            listOf(initHost, namespace, realHost, serverUser, serverPass, clientUser, clientPass)
+                .joinToString("\n"))
     }
     MaterialTheme {
         Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
@@ -65,6 +78,7 @@ fun App(dbPath: String = "chat-server.db") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
                     scope.launch {
+                        saveSettings()
                         runCatching {
                             session!!.start(initHost, 8883, realHost, 8883,
                                 serverUser, serverPass, clientUser, clientPass)
@@ -77,8 +91,17 @@ fun App(dbPath: String = "chat-server.db") {
             if (invite.isNotEmpty()) Text("邀請碼（一次性）：$invite")
             HorizontalDivider()
             Text("備援／待命", style = MaterialTheme.typography.titleMedium)
-            Text("角色：主 server（epoch ${session?.epoch ?: 1}）")
-            Text("待命 server：尚未加入（第二期：heartbeat 監看＋epoch 接管，介面已預留）")
+            Text("角色：${session?.role ?: "-"}（epoch ${session?.epoch ?: 1}）")
+            Text("待命 server：heartbeat 監看＋epoch 接管（15s 無訊號自動接管）")
+            Button(onClick = {
+                scope.launch {
+                    saveSettings()
+                    runCatching {
+                        session!!.startStandby(initHost, 8883, realHost, 8883,
+                            serverUser, serverPass, clientUser, clientPass)
+                    }.onFailure { status = "待命啟動失敗：${it.message}" }
+                }
+            }) { Text("以待命模式啟動") }
             HorizontalDivider()
             key(refresh) {
                 Text("使用者：${session?.users()?.size ?: 0}　房間：${session?.rooms()?.size ?: 0}")
