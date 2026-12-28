@@ -1,0 +1,39 @@
+name: e2e-server-web
+on: [push, workflow_dispatch]
+jobs:
+  server-session-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: cybernhl/mqtt-chat-web, path: web }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq mosquitto
+      - name: start mosquitto init + real(ws)
+        run: |
+          chmod 755 . .. ../..; printf "listener 18883 127.0.0.1\nallow_anonymous true\n" > init.conf
+          chmod 644 init.conf; printf "per_listener_settings true\nlistener 18884 127.0.0.1\nallow_anonymous true\nlistener 18084 127.0.0.1\nprotocol websockets\nallow_anonymous true\n" > real.conf; chmod 644 real.conf
+          sudo cp init.conf real.conf /etc/mosquitto/ && sudo /usr/sbin/mosquitto -c /etc/mosquitto/init.conf -v > /tmp/mosq-init.log 2>&1 &
+          sudo /usr/sbin/mosquitto -c /etc/mosquitto/real.conf -v > /tmp/mosq-real.log 2>&1 &
+          sleep 2
+          ss -ltn | grep -E "18883|18884|18084" || { cat /tmp/mosq-init.log /tmp/mosq-real.log | tail -20 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+      - name: start headless ServerSession (JVM)
+        run: |
+          nohup ./gradlew :server-core:runServerHeadless --args="127.0.0.1 18883 127.0.0.1 18884 e2e-test/ /tmp/server.db" > /tmp/server.log 2>&1 &
+          for i in $(seq 1 60); do grep -q READY /tmp/server.log && break; sleep 5; done
+          cat /tmp/server.log
+          grep -q READY /tmp/server.log || { tail -30 /tmp/server.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+      - name: web clients full flow
+        run: |
+          cd web && npm install --silent mqtt libsodium-wrappers
+          PUB=$(grep SERVER_PUBKEY /tmp/server.log | cut -d= -f2)
+          I1=$(grep INVITE_1 /tmp/server.log | cut -d= -f2)
+          I2=$(grep INVITE_2 /tmp/server.log | cut -d= -f2)
+          PUB=$PUB I1=$I1 I2=$I2 node ../e2e/web_flow.js 2>&1 | tee /tmp/web.log || { tail -20 /tmp/web.log | while IFS= read -r l; do echo "::error::$l"; done; tail -20 /tmp/server.log | while IFS= read -r l; do echo "::error::server: $l"; done; exit 1; }
+      - name: server log on failure
+        if: failure()
+        run: cat /tmp/server.log

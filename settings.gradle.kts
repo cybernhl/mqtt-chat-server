@@ -79,7 +79,8 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "mqtt-chat-server"
-include(":core")//mqtt chat core
+include(":core")
+include(":server-core")//mqtt chat core
 include(":shared")//Application share UI
 include(":desktop")
 project(":desktop").projectDir = file("./app/desktop")
