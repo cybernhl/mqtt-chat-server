@@ -57,7 +57,22 @@ fun App(dbPath: String = "chat-server.db") {
             Text("MQTT 聊天 Server（client1）", style = MaterialTheme.typography.headlineSmall)
             Text("狀態：$status")
             Text("server 公鑰（公開，給 client pin）：")
-            Text(session?.serverPubB64 ?: "（crypto 未接上）", style = MaterialTheme.typography.bodySmall)
+            key(refresh) {
+                Text(session?.serverPubB64 ?: "（crypto 未接上）", style = MaterialTheme.typography.bodySmall)
+            }
+            var fixed by remember { mutableStateOf(session?.identityFixed ?: false) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    if (session?.regenerateIdentity() == true) refresh++
+                    else status = "固定中或運行中，不能產生新金鑰"
+                }, enabled = !fixed) { Text("產生") }
+                Row {
+                    Checkbox(checked = fixed, onCheckedChange = {
+                        fixed = it; session?.identityFixed = it
+                    })
+                    Text("固定", Modifier.padding(top = 12.dp))
+                }
+            }
             OutlinedTextField(initHost, { initHost = it }, label = { Text("init broker host") },
                 modifier = Modifier.fillMaxWidth())
             OutlinedTextField(namespace, { namespace = it }, label = { Text("namespace") },
