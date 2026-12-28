@@ -122,7 +122,9 @@ android {
 tasks.register<JavaExec>("runServerHeadless") {
     group = "verification"
     classpath = files(kotlin.jvm().compilations["main"].output.allOutputs,
-        configurations.getByName("jvmRuntimeClasspath"))
+        configurations.getByName("jvmRuntimeClasspath"),
+        project(":core").layout.buildDirectory.dir("classes/kotlin/jvm/main").get().asFile,
+        project(":core").layout.buildDirectory.dir("resources/jvm/main").get().asFile)
     mainClass.set("chat.shared.ServerMainKt")
-    dependsOn("compileKotlinJvm")
+    dependsOn("compileKotlinJvm", ":core:compileKotlinJvm")
 }
