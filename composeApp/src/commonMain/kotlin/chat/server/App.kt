@@ -30,6 +30,7 @@ fun App(dbPath: String = "chat-server.db") {
     var clientUser by remember { mutableStateOf("") }
     var clientPass by remember { mutableStateOf("") }
     var refresh by remember { mutableStateOf(0) }
+    var adminToken by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val session = remember {
         runCatching {
@@ -89,6 +90,13 @@ fun App(dbPath: String = "chat-server.db") {
                 Button(onClick = { invite = session?.createInvite() ?: "" }) { Text("產生邀請碼") }
             }
             if (invite.isNotEmpty()) Text("邀請碼（一次性）：$invite")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(adminToken, { adminToken = it },
+                    label = { Text("邀請碼 API admin token") }, modifier = Modifier.weight(1f))
+                Button(onClick = {
+                    if (adminToken.isNotBlank()) session?.startInviteApi(18080, adminToken)
+                }) { Text("啟動邀請碼 API :18080") }
+            }
             HorizontalDivider()
             Text("備援／待命", style = MaterialTheme.typography.titleMedium)
             Text("角色：${session?.role ?: "-"}（epoch ${session?.epoch ?: 1}）")
