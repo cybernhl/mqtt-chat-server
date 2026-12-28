@@ -60,10 +60,10 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies { implementation(project(":core")); implementation(libs.kotlinx.coroutines.core) }
-        androidMain.dependencies {
+        androidMain.dependencies { implementation(project(":core"))
             implementation(libs.bouncycastle); implementation(libs.hivemq.mqtt)
         }
-        jvmMain.dependencies {
+        jvmMain.dependencies { implementation(project(":core"))
             implementation(libs.bouncycastle); implementation(libs.hivemq.mqtt)
             implementation(libs.sqlite.jdbc)
         }
